@@ -1,0 +1,72 @@
+package data;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+
+//Generic class with thread-safe read/write
+class Data<T> {
+ private T value;
+ private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
+
+ public Data(T initialValue) {
+     this.value = initialValue;
+ }
+
+ public T read() {
+     lock.readLock().lock();
+     try {
+         System.out.println("Reading value: " + value);
+         return value;
+     } finally {
+         lock.readLock().unlock();
+     }
+ }
+
+ public void write(T newValue) {
+     lock.writeLock().lock();
+     try {
+         System.out.println("Writing value: " + newValue);
+         value = newValue;
+     } finally {
+         lock.writeLock().unlock();
+     }
+ }
+
+ public static void main(String[] args) {
+     Data<Integer> sharedData = new Data<>(0);
+
+     // Writer thread
+     Thread writer = new Thread(() -> {
+         for (int i = 1; i <= 5; i++) {
+             sharedData.write(i);
+             try {
+                 Thread.sleep(100); // Simulate delay
+             } catch (InterruptedException e) {
+                 Thread.currentThread().interrupt();
+             }
+         }
+     });
+
+     // Reader thread
+     Thread reader = new Thread(() -> {
+         for (int i = 1; i <= 5; i++) {
+             sharedData.read();
+             try {
+                 Thread.sleep(150); // Simulate delay
+             } catch (InterruptedException e) {
+                 Thread.currentThread().interrupt();
+             }
+         }
+     });
+
+     writer.start();
+     reader.start();
+
+     try {
+         writer.join();
+         reader.join();
+     } catch (InterruptedException e) {
+         Thread.currentThread().interrupt();
+     }
+
+     System.out.println("Finished reading and writing.");
+ }
+}
